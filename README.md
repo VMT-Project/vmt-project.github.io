@@ -1,2 +1,2 @@
 # vmt-project.github.io
-Official landing page for Vector Map Tile Android application built with Croot.js.
+Halaman landas resmi untuk aplikasi Android Vector Map Tile yang dibangun dengan Croot.js.
