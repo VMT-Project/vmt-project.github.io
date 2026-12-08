@@ -54,7 +54,7 @@ if (status === 200 && data) {
 }
 
 // 2. Preview Peta Interaktif menggunakan MapLibre GL JS + Raster Tiles lokal (tiles/{z}/{x}/{y}.png)
-const tileBaseUrl = new URL("./tiles/{z}/{x}/{y}.png", window.location.href).href;
+const tileBaseUrl = new URL("./tiles/", window.location.href).href + "{z}/{x}/{y}.png";
 
 if (window.maplibregl) {
   const map = new window.maplibregl.Map({
