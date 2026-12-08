@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMT Kuningan — Vector Map Tile & Android MapLibre</title>
+  <meta name="description" content="Ekosistem Vector Map Tile (VMT) Kabupaten Kuningan: Raster Tile Server statis di GitHub Pages, Aplikasi Android Kotlin + MapLibre, dan Landing Page Croot.js." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Preload Croot.js modules -->
+  <link rel="modulepreload" href="main.js" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.40/api.min.js" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.40/storage.min.js" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.40/element.min.js" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a href="#hero" class="nav-brand">
+        <span class="brand-dot"></span> VMT Kuningan
+      </a>
+      <div class="nav-links">
+        <a href="#konsep">Konsep VMT</a>
+        <a href="#piramida">Piramida Z/X/Y</a>
+        <a href="#preview">Preview Peta</a>
+        <a href="#android">Android</a>
+        <a href="#curl">Pengujian CURL</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 1. Hero Section -->
+  <header class="hero" id="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <span class="badge">Sistem Informasi Geografis · Croot.js · MapLibre Native</span>
+        <h1>Ekosistem Peta Digital<br><span class="highlight">Kabupaten Kuningan</span></h1>
+        <p class="hero-sub">
+          Implementasi <strong>Vector Map Tile (VMT)</strong> berbasis static tile hosting di GitHub Pages,
+          divisualisasikan dengan aplikasi Android Kotlin + MapLibre Native dan dikelola otomatis melalui GitHub Actions.
+        </p>
+        <div class="hero-actions">
+          <a href="https://github.com/VMT-Project/vector-map-tile-android/releases" id="btn-hero-download" class="btn btn-primary" target="_blank" rel="noopener">
+            Unduh APK Android
+          </a>
+          <a href="#preview" class="btn btn-ghost">Lihat Preview Peta</a>
+        </div>
+        <p class="hero-meta" id="hero-release-meta">Memuat info rilis terbaru via Croot.js...</p>
+      </div>
+
+      <div class="hero-card">
+        <div class="card-bar">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="card-title">XYZ Tile Endpoint · vmt-project.github.io</span>
+        </div>
+        <div class="card-body mono">
+          <p class="dim"># Pola URL Tile Raster (PNG 256×256)</p>
+          <p class="accent">https://vmt-project.github.io/tiles/{z}/{x}/{y}.png</p>
+          <p>&nbsp;</p>
+          <p class="dim"># Pusat Kabupaten Kuningan (Z15)</p>
+          <p>$ curl -I https://vmt-project.github.io/tiles/15/26257/17021.png</p>
+          <p class="success">HTTP/2 200 · content-type: image/png</p>
+          <p>&nbsp;</p>
+          <p class="dim"># Total Dataset (Z13–Z16)</p>
+          <p>96 Tiles · 1.02 MB · EPSG:3857 Web Mercator</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Penjelasan Vector Map Tile -->
+  <section class="section" id="konsep">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Arsitektur</span>
+        <h2>Apa itu Vector Map Tile (VMT)?</h2>
+        <p>
+          Peta modern memecah permukaan bumi menjadi potongan kecil berukuran seragam (<code>256 × 256</code> piksel)
+          agar aplikasi web dan mobile dapat memuat area yang sedang dilihat saja secara cepat dan hemat bandwidth.
+        </p>
+      </div>
+      <div class="grid-3">
+        <article class="info-card">
+          <h3>1. Extract Data OSM</h3>
+          <p>Data vektor jalan, bangunan, taman, sungai, dan landmark Kabupaten Kuningan diekstrak dari OpenStreetMap (ODbL v1.0) tanpa membebani server tile publik.</p>
+        </article>
+        <article class="info-card">
+          <h3>2. Self-Rendering PNG</h3>
+          <p>Script Python + Pillow merender geometri vektor ke proyeksi Web Mercator (<code>EPSG:3857</code>) menjadi 96 file PNG siap saji.</p>
+        </article>
+        <article class="info-card">
+          <h3>3. Static Hosting GitHub Pages</h3>
+          <p>File disajikan langsung sebagai aset statis berpola <code>tiles/{z}/{x}/{y}.png</code> dengan latensi rendah dan ketersediaan tinggi.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Penjelasan Cara Kerja Tile Pyramid (Z/X/Y) -->
+  <section class="section section-alt" id="piramida">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Standar XYZ</span>
+        <h2>Cara Kerja Tile Pyramid (Z / X / Y)</h2>
+        <p>
+          Setiap kenaikan 1 tingkat zoom (<code>Z</code>) membagi 1 tile menjadi 4 kuadran baru (<code>2 × 2</code>),
+          sehingga jumlah grid global menjadi <code>2<sup>Z</sup> × 2<sup>Z</sup></code>.
+        </p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Zoom (Z)</th>
+              <th>Rentang Kolom (X)</th>
+              <th>Rentang Baris (Y)</th>
+              <th>Jumlah Tile</th>
+              <th>Contoh Endpoint Pusat</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Z13</strong></td>
+              <td><code>6563 .. 6564</code></td>
+              <td><code>4254 .. 4255</code></td>
+              <td>4 tile</td>
+              <td><code>tiles/13/6564/4255.png</code></td>
+            </tr>
+            <tr>
+              <td><strong>Z14</strong></td>
+              <td><code>13127 .. 13129</code></td>
+              <td><code>8509 .. 8511</code></td>
+              <td>9 tile</td>
+              <td><code>tiles/14/13128/8510.png</code></td>
+            </tr>
+            <tr>
+              <td><strong>Z15</strong></td>
+              <td><code>26255 .. 26259</code></td>
+              <td><code>17019 .. 17022</code></td>
+              <td>20 tile</td>
+              <td><code>tiles/15/26257/17021.png</code></td>
+            </tr>
+            <tr>
+              <td><strong>Z16</strong></td>
+              <td><code>52511 .. 52519</code></td>
+              <td><code>34039 .. 34045</code></td>
+              <td>63 tile</td>
+              <td><code>tiles/16/52515/34042.png</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 & 5. Lokasi Peta & Preview Interaktif -->
+  <section class="section" id="preview">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Dataset Geografis</span>
+        <h2>Pusat Kabupaten Kuningan, Jawa Barat</h2>
+        <p>
+          Fokus area mencakup <strong>Alun-Alun Kuningan</strong>, <strong>Taman Kota Kuningan</strong>, dan
+          <strong>Masjid Agung Syiarul Islam</strong> dengan bounding box <code>[108.455, -7.000, 108.500, -6.965]</code>.
+        </p>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-box">
+          <div id="map-preview" class="map-canvas"></div>
+          <div class="map-toolbar">
+            <span id="map-zoom-label" class="mono">Zoom: 14.5 · Pusat: -6.9827, 108.4765</span>
+            <button type="button" id="btn-recenter-web" class="btn-small">Pusatkan ke Alun-Alun</button>
+          </div>
+        </div>
+
+        <aside class="location-specs">
+          <h3>Spesifikasi Wilayah</h3>
+          <ul>
+            <li><strong>Koordinat Pusat:</strong> <code>-6.9827, 108.4765</code></li>
+            <li><strong>Bounding Box:</strong> <code>108.455°E .. 108.500°E</code>, <code>-7.000°S .. -6.965°S</code></li>
+            <li><strong>Zoom Level:</strong> Z13 – Z16 (96 tile PNG 256×256)</li>
+            <li><strong>Ukuran Dataset:</strong> 1.02 MB (efisien untuk GitHub Pages)</li>
+            <li><strong>Sumber Data:</strong> OpenStreetMap (ODbL v1.0)</li>
+          </ul>
+          <div class="tile-samples">
+            <h4>Sampel Tile Langsung</h4>
+            <div class="sample-grid">
+              <figure>
+                <img src="tiles/14/13128/8510.png" alt="Tile Z14 Kuningan" loading="lazy" />
+                <figcaption>Z14/13128/8510</figcaption>
+              </figure>
+              <figure>
+                <img src="tiles/16/52515/34042.png" alt="Tile Z16 Masjid Syiarul Islam & Taman Kota" loading="lazy" />
+                <figcaption>Z16/52515/34042</figcaption>
+              </figure>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 & 7. Aplikasi Android & Download APK -->
+  <section class="section section-alt" id="android">
+    <div class="container android-grid">
+      <div>
+        <span class="section-tag">Aplikasi Mobile</span>
+        <h2>Aplikasi Android Kotlin + MapLibre</h2>
+        <p>
+          Aplikasi Android native dibangun menggunakan <strong>Kotlin</strong> dan <strong>MapLibre Native Android SDK</strong>
+          dengan konfigurasi <code>RasterSource</code> dan <code>RasterLayer</code> yang mengambil tile XYZ langsung dari GitHub Pages.
+        </p>
+        <ul class="feature-list">
+          <li>Application ID: <code>com.vmtproject.vectormaptile</code></li>
+          <li>Kamera awal terpusat ke Alun-Alun Kuningan (<code>-6.9827, 108.4765</code>)</li>
+          <li>Kontrol zoom in/out, pan, dan tombol recenter</li>
+          <li>Build otomatis, autotag SemVer, dan release APK via GitHub Actions</li>
+        </ul>
+      </div>
+
+      <div class="download-card">
+        <h3>Unduh Rilis APK Terbaru</h3>
+        <p class="dl-version" id="dl-version">Versi terbaru tersedia di GitHub Releases</p>
+        <p class="dl-info" id="dl-apk-info">Debug-signed APK · Siap uji di perangkat Android</p>
+        <a href="https://github.com/VMT-Project/vector-map-tile-android/releases" id="dl-apk-btn" class="btn btn-primary btn-full" target="_blank" rel="noopener">
+          Download APK (GitHub Releases)
+        </a>
+        <p class="dl-note">Dihubungkan secara dinamis menggunakan <strong>Croot.js</strong> (<code>api.min.js</code> &amp; <code>element.min.js</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Dokumentasi Pengujian CURL -->
+  <section class="section" id="curl">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Verifikasi HTTP</span>
+        <h2>Pengujian Endpoint Menggunakan CURL</h2>
+        <p>
+          Gunakan perintah <code>curl -I</code> untuk memastikan server static GitHub Pages mengembalikan status
+          <code>200 OK</code> dan header <code>content-type: image/png</code> pada koordinat yang valid, serta <code>404</code> di luar cakupan.
+        </p>
+      </div>
+
+      <div class="code-grid">
+        <div class="code-panel">
+          <h3>Tile Valid (Z13 – Z16)</h3>
+          <pre class="mono"><code>curl -I https://vmt-project.github.io/tiles/13/6564/4255.png
+curl -I https://vmt-project.github.io/tiles/14/13128/8510.png
+curl -I https://vmt-project.github.io/tiles/15/26257/17021.png
+curl -I https://vmt-project.github.io/tiles/16/52515/34042.png</code></pre>
+        </div>
+
+        <div class="code-panel">
+          <h3>Tile di Luar Bounding Box (404 Error)</h3>
+          <pre class="mono"><code>curl -I https://vmt-project.github.io/tiles/16/10000/10000.png
+# Respons diharapkan:
+# HTTP/2 404 Not Found</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Informasi Repository GitHub -->
+  <section class="section section-alt" id="repos">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Open Source</span>
+        <h2>Repository Ekosistem VMT-Project</h2>
+      </div>
+      <div class="grid-2">
+        <a class="repo-card" href="https://github.com/VMT-Project/vector-map-tile-android" target="_blank" rel="noopener">
+          <h3>VMT-Project / vector-map-tile-android</h3>
+          <p>Source code aplikasi Android Kotlin + MapLibre Native Android serta workflow CI/CD autotag &amp; GitHub Release APK.</p>
+          <span class="repo-link">Buka Repository →</span>
+        </a>
+        <a class="repo-card" href="https://github.com/VMT-Project/vmt-project.github.io" target="_blank" rel="noopener">
+          <h3>VMT-Project / vmt-project.github.io</h3>
+          <p>Static tile server XYZ Kabupaten Kuningan, script generator Python, dokumentasi CURL, video tutorial, dan landing page Croot.js.</p>
+          <span class="repo-link">Buka Repository →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p><strong>VMT-Project</strong> — Proyek Akademik Sistem Informasi Geografis (Kabupaten Kuningan, Jawa Barat).</p>
+      <p class="footer-attr">Map data © OpenStreetMap contributors (ODbL v1.0) | Self-rendered PNG tiles &amp; Landing Page powered by Croot.js.</p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
